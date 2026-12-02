@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoiseCut · 主动降噪信息监控台</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("noisecut_theme") || localStorage.getItem("szu_notice_theme_v2");
+        if (saved === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=c11" />
+</head>
+<body>
+  <!-- 全局动态工程点阵与遥测信号脉冲画布 -->
+  <canvas id="cyberBgCanvas" class="cyber-bg-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- 顶部状态识别条（与预览一致的指挥舱状态栏） -->
+    <div class="system-ribbon">
+      <div class="system-ribbon-left">
+        <span class="ribbon-tag">TELEMETRY // LIVE</span>
+        <span class="ribbon-title">NoiseCut · 自动化多源信息抓取与三级漏斗降噪工作台</span>
+      </div>
+      <div class="system-ribbon-right">
+        <span class="ribbon-dot dot-crimson"></span>
+        <span class="ribbon-dot dot-amber"></span>
+        <span class="ribbon-dot dot-cyan"></span>
+        <span id="ribbonClock" class="mono">SYS_ONLINE</span>
+      </div>
+    </div>
+
+    <!-- 一体化赛博指挥舱主体框 -->
+    <div class="command-console">
+      <!-- 顶部指挥舱 Header（带动态猩红竖纹矩阵 Canvas + Signal Id 旋转光环） -->
+      <header class="topbar">
+        <canvas id="headerMatrixCanvas" class="header-matrix-canvas" aria-hidden="true"></canvas>
+        <div class="topbar-scanline" aria-hidden="true"></div>
+
+        <div class="topbar-left">
+          <div class="brand-logo" aria-hidden="true">
+            <span class="signal-ring-spin"></span>
+            <span class="signal-core"></span>
+          </div>
+          <div>
+            <div class="brand-eyebrow-row">
+              <span class="brand-eyebrow">ACTIVE_FILTER // NOISECUT</span>
+              <span id="llmModePill" class="pill pill-neutral">INIT...</span>
+            </div>
+            <div class="brand-title-row">
+              <h1 class="brand-title">NoiseCut · 降噪台</h1>
+            </div>
+            <p class="brand-subtitle">多源增量抓取 · L1/L2/LLM 三级漏斗降噪 · 自定义关注词预警与个人星标日历</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btnSyncNow" class="btn btn-primary" type="button">
+            <span class="btn-icon" id="syncSpinner" aria-hidden="true">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                <path d="M21 3v5h-5"/>
+              </svg>
+            </span>
+            <span id="syncBtnText">立即同步 SYNC</span>
+          </button>
+          <button id="btnTestPush" class="btn btn-secondary" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span>测试推送</span>
+          </button>
+          <button id="btnCalendar" class="btn btn-secondary" type="button">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span>订阅日历 .ICS</span>
+          </button>
+          <button id="btnThemeToggle" class="btn btn-icon-only" type="button" title="切换暗黑指挥舱 / 蓝图浅色主题" aria-label="切换暗黑指挥舱或蓝图浅色主题">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2"/><path d="M12 20v2"/>
+              <path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+              <path d="M2 12h2"/><path d="M20 12h2"/>
+              <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 模拟演示数据提示横幅（仅库内含 demo 数据时显示） -->
+      <section id="demoBanner" class="demo-banner hidden" aria-label="模拟数据提示">
+        <div class="demo-banner-text">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span id="demoBannerMsg">当前展示包含模拟演示数据（用于预览交互效果）</span>
+        </div>
+        <button id="btnClearDemoAndSync" class="btn btn-demo-clear" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          </svg>
+          <span id="clearDemoBtnText">清空模拟数据并同步真实通知</span>
+        </button>
+      </section>
+
+      <!-- 四大信源实时遥测条 + 年级校准 -->
+      <section class="source-bar" aria-label="信源状态与年级偏好">
+        <div class="source-bar-group">
+          <span class="source-bar-label">SOURCES //</span>
+          <div id="sourcePills" class="source-pills">
+            <span class="source-pill status-never">加载信源状态...</span>
+          </div>
+        </div>
+
+        <div class="grade-bar-group">
+          <label class="grade-label" for="gradeSelect">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+            <span>当前年级：</span>
+          </label>
+          <select id="gradeSelect" class="select-input select-grade" aria-label="选择当前年级">
+            <option value="all">全年级通用</option>
+            <option value="ug1">大一（本科）</option>
+            <option value="ug2">大二（本科）</option>
+            <option value="ug3">大三（保研/实习关键）</option>
+            <option value="ug4">大四（求职/毕设关键）</option>
+            <option value="pg1">研一（赛事/奖助重点）</option>
+            <option value="pg2">研二（国奖/开题/实习）</option>
+            <option value="pg3">研三（求职/盲审答辩）</option>
+          </select>
+          <span class="grade-divider" aria-hidden="true"></span>
+          <label class="grade-label" for="majorSelect" title="仅加强当前专业相关性权重，不会屏蔽或降权其他通知">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="4"/>
+              <line x1="12" y1="3" x2="12" y2="5"/>
+              <line x1="12" y1="19" x2="12" y2="21"/>
+              <line x1="3" y1="12" x2="5" y2="12"/>
+              <line x1="19" y1="12" x2="21" y2="12"/>
+            </svg>
+            <span>当前专业：</span>
+          </label>
+          <select id="majorSelect" class="select-input select-grade" aria-label="选择当前专业" title="仅加强当前专业相关性权重，不会屏蔽或降权其他通知">
+            <option value="all">全部专业（本院通用）</option>
+            <option value="civil">土木工程（结构/岩土/桥隧/市政）</option>
+            <option value="smart_build">智能建造（BIM/CIM/数字化/AI）</option>
+            <option value="traffic">交通工程 / 交通运输（轨交/路桥/智慧交通）</option>
+            <option value="eng_mgmt">工程管理（造价/项目管理/房地产/MEM）</option>
+            <option value="hydraulic">水利与海洋工程（滨海土木/水务）</option>
+          </select>
+          <label class="toggle-check">
+            <input id="checkOnlySuitable" type="checkbox" />
+            <span>仅看适合本年级</span>
+          </label>
+          <span class="grade-divider" aria-hidden="true"></span>
+          <button id="btnJumpKeywords" class="btn-watchlist-jump" type="button" title="前往 [05] 自定义重点关注词监控舱">
+            <span>🎯 关注词</span>
+            <span id="quickKwCount" class="mono">0</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 四列硬核共享线框 KPI 遥测条 -->
+      <section class="stats-grid" aria-label="核心统计指标">
+        <article class="stat-card">
+          <div>
+            <div class="stat-eyebrow">CURATED_EVENTS</div>
+            <div class="stat-label">有效重要事项</div>
+          </div>
+          <div class="stat-value-row">
+            <span id="statImportant" class="stat-value">0</span>
+            <span class="stat-unit">ITEMS</span>
+          </div>
+          <div id="statPriorityBreakdown" class="stat-sub">
+            <span class="mini-badge p0">P0: 0</span>
+            <span class="mini-badge p1">P1: 0</span>
+            <span class="mini-badge p2">P2: 0</span>
+          </div>
+        </article>
+
+        <article class="stat-card stat-card-urgent">
+          <div>
+            <div class="stat-eyebrow">URGENT_7D_ALERT</div>
+            <div class="stat-label">7 天内临期截止</div>
+          </div>
+          <div class="stat-value-row">
+            <span id="statUpcoming7d" class="stat-value">0</span>
+            <span class="stat-unit">PENDING</span>
+          </div>
+          <div id="statUnreadSub" class="stat-sub">未办结 0 项 · 星标日历 0 项</div>
+        </article>
+
+        <article class="stat-card stat-card-filter">
+          <div>
+            <div class="stat-eyebrow">NOISE_INTERCEPT_RATE</div>
+            <div class="stat-label">已拦截日常噪音</div>
+          </div>
+          <div class="stat-value-row">
+            <span id="statFiltered" class="stat-value">0</span>
+            <span id="statFilterRate" class="stat-rate">0%</span>
+          </div>
+          <div id="statFilterBreakdown" class="stat-sub">L1: 0 // L2: 0 // L3: 0</div>
+        </article>
+
+        <article class="stat-card">
+          <div>
+            <div class="stat-eyebrow">ENGINE // WEBHOOKS</div>
+            <div class="stat-label">精筛引擎与推送通道</div>
+          </div>
+          <div class="stat-value-row">
+            <span id="statEngine" class="stat-engine-name">-</span>
+          </div>
+          <div id="statPushChannels" class="stat-sub">推送通道检查中...</div>
+        </article>
+      </section>
+
+      <!-- 战术索引主视图导航（与指挥台融为一体） -->
+      <nav class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="events" role="tab" aria-selected="true" type="button">
+          <span class="tab-idx">[01]</span>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+          <span>重点待办与比赛流</span>
+          <span id="tabBadgeEvents" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn tab-btn-star" data-tab="starred" role="tab" aria-selected="false" type="button">
+          <span class="tab-idx">[02]</span>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span>个人日历清单</span>
+          <span id="tabBadgeStarred" class="tab-badge tab-badge-star">0</span>
+        </button>
+        <button class="tab-btn" data-tab="timeline" role="tab" aria-selected="false" type="button">
+          <span class="tab-idx">[03]</span>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span>截止时间轴</span>
+          <span id="tabBadgeTimeline" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="recycle" role="tab" aria-selected="false" type="button">
+          <span class="tab-idx">[04]</span>
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/>
+          </svg>
+          <span>已过滤日常回收站</span>
+          <span id="tabBadgeRecycle" class="tab-badge">0</span>
+        </button>
+        <button class="tab-btn tab-btn-kw" data-tab="keywords" role="tab" aria-selected="false" type="button">
+          <span class="tab-idx">[05]</span>
+          <span>🎯 自定义关注词</span>
+          <span id="tabBadgeKeywords" class="tab-badge tab-badge-kw">0</span>
+        </button>
+      </nav>
+
+      <!-- 指挥台内部主内容区 -->
+      <div class="console-body">
+        <!-- 视图一：重点待办与比赛流 -->
+        <main id="view-events" class="view-panel active">
+          <div class="filter-bar">
+            <div class="search-box">
+              <input id="eventSearch" type="search" placeholder="grep: 搜索奖学金、招聘会、赛事名、原文证据或发文单位..." />
+            </div>
+
+            <div class="priority-chips" role="group" aria-label="按优先级筛选">
+              <button class="chip active" data-priority="" type="button">ALL</button>
+              <button class="chip chip-p0" data-priority="P0" type="button">P0</button>
+              <button class="chip chip-p1" data-priority="P1" type="button">P1</button>
+              <button class="chip chip-p2" data-priority="P2" type="button">P2</button>
+            </div>
+
+            <select id="filterCategory" class="select-input" aria-label="按分类筛选">
+              <option value="">全部分类</option>
+              <option value="奖助评优">奖助评优</option>
+              <option value="招聘就业">招聘就业</option>
+              <option value="学科竞赛">学科竞赛</option>
+              <option value="教务科研">教务科研</option>
+              <option value="国际交流">国际交流</option>
+              <option value="其他重要">其他重要</option>
+            </select>
+
+            <select id="filterSource" class="select-input" aria-label="按信源筛选">
+              <option value="">全部信源</option>
+              <option value="szu_board">深大校园公文通</option>
+              <option value="szu_ce">土木学院与基金会</option>
+              <option value="cpipc">研创网</option>
+            </select>
+
+            <select id="sortEvents" class="select-input" aria-label="排序方式">
+              <option value="deadline">按最早截止优先</option>
+              <option value="latest">按最新入库优先</option>
+            </select>
+
+            <label class="toggle-check">
+              <input id="checkUnreadOnly" type="checkbox" />
+              <span>仅看未办结</span>
+            </label>
+            <label class="toggle-check">
+              <input id="checkStarredOnly" type="checkbox" />
+              <span>仅看星标</span>
+            </label>
+            <label class="toggle-check toggle-dismissed" title="未勾选时隐藏“不感兴趣”事项；勾选后可重新显示并支持恢复">
+              <input id="checkIncludeDismissed" type="checkbox" />
+              <span id="labelIncludeDismissed">不感兴趣 (0)</span>
+            </label>
+          </div>
+
+          <div id="eventsContainer" class="cards-list">
+            <div class="empty-state">正在加载精选通知...</div>
+          </div>
+        </main>
+
+        <!-- 视图二：个人日历清单（月历网格 + 星标日程清单双视图） -->
+        <section id="view-starred" class="view-panel">
+          <div class="personal-cal-header">
+            <div>
+              <div class="stat-eyebrow">PERSONAL_CALENDAR // STARRED</div>
+              <h2>个人日历清单</h2>
+              <p class="muted">在任意通知卡片点击「星标入日历」即可自动按「开始日期 → 截止日期」排入下方个人月历与待办清单，并支持微调时间与订阅个人 .ics</p>
+            </div>
+            <div class="personal-cal-actions">
+              <a class="btn btn-secondary" href="/api/calendar.ics?starred_only=true" download="my_starred_calendar.ics">
+                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>导出星标日历 (.ics)</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="calendar-card">
+            <div class="cal-nav-bar">
+              <div class="cal-nav-left">
+                <button id="btnCalPrev" class="btn btn-ghost" type="button">◀ 上月</button>
+                <strong id="calMonthTitle" class="cal-month-title">2026年 11月</strong>
+                <button id="btnCalNext" class="btn btn-ghost" type="button">下月 ▶</button>
+                <button id="btnCalToday" class="btn btn-ghost" type="button">TODAY</button>
+              </div>
+              <div class="cal-legend">
+                <span class="legend-item"><span class="legend-dot dot-start"></span>开始日</span>
+                <span class="legend-item"><span class="legend-dot dot-span"></span>进行区间</span>
+                <span class="legend-item"><span class="legend-dot dot-end"></span>截止/举办日</span>
+              </div>
+            </div>
+            <div class="cal-weekdays">
+              <span>MON 一</span><span>TUE 二</span><span>WED 三</span><span>THU 四</span><span>FRI 五</span><span>SAT 六</span><span>SUN 日</span>
+            </div>
+            <div id="calGrid" class="cal-grid"></div>
+            <div id="calDayDetail" class="cal-day-detail hidden"></div>
+          </div>
+
+          <div class="starred-checklist-header">
+            <h3>星标个人日程清单（按紧迫度排序）</h3>
+            <span id="starredListCount" class="muted mono">共 0 项</span>
+          </div>
+          <div id="starredChecklistContainer" class="cards-list">
+            <div class="empty-state">暂未星标任何事项。请在「重点待办与比赛流」点击「星标入日历」将重要奖学金、招聘会或比赛排入个人日历！</div>
+          </div>
+        </section>
+
+        <!-- 视图三：截止时间轴 -->
+        <section id="view-timeline" class="view-panel">
+          <div class="timeline-header">
+            <div>
+              <div class="stat-eyebrow">DEADLINE_RADAR // TIMELINE</div>
+              <h2>多阶段截止时间轴</h2>
+              <p class="muted">自动按先后顺序聚合院内初审、校级审核、国赛网报、招聘会及奖助学金材料提交节点</p>
+            </div>
+            <label class="toggle-check">
+              <input id="checkShowExpiredTimeline" type="checkbox" />
+              <span>显示已截止节点</span>
+            </label>
+          </div>
+          <div id="timelineContainer" class="timeline-list">
+            <div class="empty-state">暂无带明确截止时间的节点</div>
+          </div>
+        </section>
+
+        <!-- 视图四：已过滤日常回收站 -->
+        <section id="view-recycle" class="view-panel">
+          <div class="filter-bar">
+            <div class="search-box">
+              <input id="recycleSearch" type="search" placeholder="grep: 搜索被拦截的标题、发文单位或拦截原因..." />
+            </div>
+            <select id="recycleStage" class="select-input" aria-label="按拦截层级筛选">
+              <option value="all">全部拦截层级</option>
+              <option value="filtered_l1">L1 元数据硬拦截（单位/停水停电）</option>
+              <option value="filtered_l2">L2 关键词噪音扣分（喜报/徒步/回顾）</option>
+              <option value="filtered_l3">L3 语义精筛剔除（外院受众/低相关）</option>
+            </select>
+            <select id="recycleSource" class="select-input" aria-label="按信源筛选">
+              <option value="">全部信源</option>
+              <option value="szu_board">深大校园公文通</option>
+              <option value="szu_ce">土木学院与基金会</option>
+              <option value="cpipc">研创网</option>
+            </select>
+          </div>
+
+          <div id="recycleContainer" class="cards-list">
+            <div class="empty-state">回收站暂无记录</div>
+          </div>
+        </section>
+
+        <!-- 视图五：自定义重点关注词监控舱 -->
+        <section id="view-keywords" class="view-panel">
+          <div class="watchlist-panel">
+            <div class="watchlist-panel-head">
+              <div>
+                <div class="stat-eyebrow">WATCHLIST // CUSTOM_KEYWORDS</div>
+                <h2 style="margin:2px 0 4px;font-size:18px;">自定义重点关注词监控舱</h2>
+                <p class="muted" style="margin:0;">支持单个词（如 <code>华为杯</code>、<code>正中关爱</code>）或空格组合词（如 <code>深铁 实习</code>，要求同时出现）；逗号/换行可批量添加。</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label class="grade-label" for="keywordAgeSelect" title="自动屏蔽已截止及超过该天数的历史旧闻">
+                  <span>匹配时效：</span>
+                </label>
+                <select id="keywordAgeSelect" class="select-input select-grade" aria-label="自定义关注词匹配时效范围">
+                  <option value="14">近 14 天</option>
+                  <option value="30" selected>近 30 天（默认）</option>
+                  <option value="60">近 60 天</option>
+                  <option value="90">近 90 天</option>
+                </select>
+                <button id="btnClearKeywords" class="btn btn-ghost" type="button">清空全部</button>
+              </div>
+            </div>
+
+            <div class="watchlist-input-row">
+              <input id="keywordInput" type="text" placeholder="输入关注词（支持逗号批量添加，例如：华为杯, 正中关爱, 中建, 直博, 深铁 实习）..." />
+              <button id="btnAddKeywords" class="btn btn-primary" type="button">+ 添加监控词</button>
+            </div>
+
+            <div class="watchlist-presets">
+              <span class="muted mono" style="font-size:11.5px;">QUICK_ADD //</span>
+              <button class="preset-kw-chip" data-preset-kw="华为杯" type="button">+ 华为杯</button>
+              <button class="preset-kw-chip" data-preset-kw="正中关爱" type="button">+ 正中关爱</button>
+              <button class="preset-kw-chip" data-preset-kw="金种子" type="button">+ 金种子</button>
+              <button class="preset-kw-chip" data-preset-kw="中建" type="button">+ 中建</button>
+              <button class="preset-kw-chip" data-preset-kw="直博" type="button">+ 直博</button>
+              <button class="preset-kw-chip" data-preset-kw="奖学金" type="button">+ 奖学金</button>
+            </div>
+
+            <div id="keywordPillsWall" class="kw-wall">
+              <span class="muted">暂未添加自定义关注词，请在上方输入并添加。</span>
+            </div>
+
+            <div class="watchlist-mechanism-bar">
+              <span class="kw-mech-tag">RADAR_BOOST</span>
+              <span>已添加的关键词将自动获得 L1 豁免与 L2/L3 搜索高权重；高度匹配的新通知将<strong>单独推送至手机/邮箱</strong>，并在<strong>打开网站时自动弹窗提醒</strong>。</span>
+            </div>
+          </div>
+
+          <div class="starred-checklist-header" style="margin-top:18px;">
+            <h3>🎯 当前库内命中自定义关注词的通知（实时重算）</h3>
+            <span id="keywordMatchesCount" class="muted mono">共 0 项</span>
+          </div>
+          <div id="keywordMatchesContainer" class="cards-list">
+            <div class="empty-state">添加自定义关注词后，此处将实时展示命中的重要通知。</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ICS 日历订阅/导出弹窗 -->
+  <div id="calendarModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="calendarModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="calendarModalTitle">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>日历订阅与导出 (.ics)</span>
+        </h3>
+        <button id="btnCloseModal" class="btn btn-icon-only" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">符合 RFC 5545 标准，准确包含事件的<strong>开始时间 → 截止/结束时间</strong>并内置<strong>提前 24 小时弹窗提醒</strong>。</p>
+
+        <div class="ics-option-box ics-option-primary">
+          <div class="ics-option-title">★ 订阅我的个人星标日历 (.ics)（推荐）</div>
+          <div class="copy-row">
+            <input id="icsStarredUrlInput" type="text" readonly />
+            <button id="btnCopyStarredIcsUrl" class="btn btn-primary" type="button">复制链接</button>
+          </div>
+          <a class="btn btn-ghost" href="/api/calendar.ics?starred_only=true" download="my_starred_calendar.ics">⬇ 下载 my_starred_calendar.ics</a>
+        </div>
+
+        <div class="ics-option-box">
+          <div class="ics-option-title">订阅全部重要截止日历 (.ics)</div>
+          <div class="copy-row">
+            <input id="icsUrlInput" type="text" readonly />
+            <button id="btnCopyIcsUrl" class="btn btn-secondary" type="button">复制链接</button>
+          </div>
+          <a class="btn btn-ghost" href="/api/calendar.ics" download="deadlines.ics">⬇ 下载 deadlines.ics</a>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseModalFooter" class="btn btn-secondary" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 测试推送结果 / 免企微配置指引弹窗 -->
+  <div id="pushTestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pushTestModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="pushTestModalTitle">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span>推送通道连通性测试</span>
+        </h3>
+        <button id="btnClosePushModal" class="btn btn-icon-only" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="pushTestModalBody" class="modal-body">
+        <p class="muted">正在检测已配置的推送通道...</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClosePushModalFooter" class="btn btn-secondary" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重点关注词命中开屏预警弹窗 -->
+  <div id="keywordAlertModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="keywordAlertModalTitle">
+    <div class="modal-card modal-card-alert">
+      <div class="modal-header modal-header-alert">
+        <h3 id="keywordAlertModalTitle">
+          <span class="alert-pulse-dot" aria-hidden="true"></span>
+          <span>🚨 重点关注词命中提醒 // WATCHLIST ALERT</span>
+        </h3>
+        <button id="btnCloseKeywordAlertModal" class="btn btn-icon-only" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="keywordAlertModalBody" class="modal-body modal-body-scroll">
+        <p class="muted">正在检测重点关注词命中记录...</p>
+      </div>
+      <div class="modal-footer modal-footer-spread">
+        <button id="btnSnoozeKeywordAlerts" class="btn btn-secondary" type="button">稍后再看</button>
+        <button id="btnAckKeywordAlerts" class="btn btn-primary" type="button">✓ 已知悉，不再重复弹出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局 Toast 通知 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js?v=c11"></script>
+</body>
+</html>

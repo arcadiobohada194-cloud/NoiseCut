@@ -1,0 +1,14 @@
+# NoiseCut（降噪台）站点品牌与展示文案配置
+# 修改此文件即可将看板标题、邮件前缀、日历名称快速定制为任意学校或行业监控台
+site:
+  app_name: "NoiseCut · 降噪台"
+  en_name: "NoiseCut"
+  eyebrow: "ACTIVE_FILTER // NOISECUT"
+  ribbon_tag: "TELEMETRY // LIVE"
+  ribbon_title: "NoiseCut · 自动化多源信息抓取与三级漏斗降噪工作台"
+  page_title: "NoiseCut · 主动降噪信息监控台"
+  subtitle: "多源增量抓取 · L1/L2/LLM 三级漏斗降噪 · 自定义关注词预警与个人星标日历"
+  sender_name: "NoiseCut 降噪台"
+  digest_prefix: "NoiseCut 重要通知速递"
+  calendar_name: "NoiseCut 重要通知与截止日历"
+  starred_calendar_name: "NoiseCut · 我的个人星标日历"

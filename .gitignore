@@ -1,0 +1,28 @@
+# Secrets & runtime user data (NEVER commit)
+.env
+.env.*
+!.env.example
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+*.ics
+*.log
+
+# Optional third-party local tools
+tools/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

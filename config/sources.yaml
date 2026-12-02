@@ -1,0 +1,119 @@
+# 四大目标信源配置与水位线回溯参数（已按 2026 真实线上页面路径校准）
+sources:
+  szu_board:
+    enabled: true
+    name: "深圳大学校园公文通"
+    description: "覆盖奖学金申请、大型双选会/校招宣讲会、教务推免与竞赛转发（需校园网或统一身份认证）"
+    base_url: "https://www1.szu.edu.cn/board/"
+    list_url: "https://www1.szu.edu.cn/board/infolist.asp"
+    encoding: "gb18030"
+    max_pages: 5
+    timeout: 10
+    requires_campus_network: true
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+      Referer: "https://www1.szu.edu.cn/board/"
+    channels:
+      - name: "全部公文"
+        params: {}
+
+  szu_ce:
+    enabled: true
+    name: "深大土木学院与基金会官网"
+    description: "公网直连：覆盖学院通知公告、学科竞赛参赛信息、本科/研究生教学动态、国际交流与深大土木教育基金会（正中砺木铸才/校友爱心/海岸创新基金）"
+    base_url: "https://ce.szu.edu.cn/"
+    encoding: "utf-8"
+    max_pages: 2
+    timeout: 15
+    requires_campus_network: false
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+      Referer: "https://ce.szu.edu.cn/"
+    channels:
+      - name: "通知公告"
+        url: "https://ce.szu.edu.cn/index/tzgg.htm"
+      - name: "学科竞赛"
+        url: "https://ce.szu.edu.cn/rcpy/xkjs/csxx.htm"
+      - name: "本科生教学"
+        url: "https://ce.szu.edu.cn/rcpy/bksjy/jxdt.htm"
+      - name: "研究生培养"
+        url: "https://ce.szu.edu.cn/rcpy/yjs/jxdt.htm"
+      - name: "国际合作交流"
+        url: "https://ce.szu.edu.cn/gjjl/gjhzxm.htm"
+      - name: "校友基金会"
+        url: "https://cceaa.szu.edu.cn/xyh/xwzx.htm"
+      - name: "土木教育基金会-通知公告"
+        url: "https://cceaa.szu.edu.cn/xwzx/tzgg.htm"
+        max_pages: 2
+      - name: "土木教育基金会-新闻动态"
+        url: "https://cceaa.szu.edu.cn/xwzx/xwdt.htm"
+        max_pages: 1
+
+  cpipc:
+    enabled: true
+    name: "中国研究生创新实践系列大赛（研创网）"
+    description: "公网直连：覆盖总站大赛通知及智慧城市、数学建模、人工智能、能源装备、机器人等重点理工赛道"
+    base_url: "https://cpipc.acge.org.cn/"
+    api_url: "https://cpipc.acge.org.cn/pw/notice/list/1"
+    fallback_html_url: "https://cpipc.acge.org.cn/"
+    encoding: "utf-8"
+    max_pages: 2
+    page_size: 20
+    timeout: 15
+    requires_campus_network: false
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+      Referer: "https://cpipc.acge.org.cn/"
+      Accept: "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8"
+    channels:
+      - name: "研创网总站通知"
+        url_template: "https://cpipc.acge.org.cn/pw/notice/list/{page}"
+      - name: "智慧城市大赛"
+        url_template: "https://cpipc.acge.org.cn/cw/contestNews/list/1/{page}"
+      - name: "数学建模竞赛"
+        url_template: "https://cpipc.acge.org.cn/cw/contestNews/list/4/{page}"
+      - name: "能源装备大赛"
+        url_template: "https://cpipc.acge.org.cn/cw/contestNews/list/7/{page}"
+      - name: "人工智能创新大赛"
+        url_template: "https://cpipc.acge.org.cn/cw/contestNews/list/2c9088a5696cbf370169a3f8101510bd/{page}"
+      - name: "机器人创新大赛"
+        url_template: "https://cpipc.acge.org.cn/cw/contestNews/list/2c9088a5696cbf370169a3f8934810be/{page}"
+    focus_tracks:
+      - "智慧城市"
+      - "数学建模"
+      - "人工智能"
+      - "能源装备"
+      - "工程建造"
+      - "机器人"
+      - "美丽中国"
+      - "双碳"
+      - "乡村振兴"
+      - "未来飞行器"
+      - "网络安全"
+
+  # 已下线：核心奖助学金与校友动态已由深大土木教育基金会官网公开栏目（cceaa.szu.edu.cn）替代
+  wechat_rss:
+    enabled: false
+    name: "微信公众号订阅（已由土木教育基金会官网替代）"
+    description: "支持外部 RSS、官方微信读书（weread.qq.com）免第三方中转扫码直连及微信公众平台原生直抓，聚焦奖助学金、校友企业招聘与比赛通知"
+    encoding: "utf-8"
+    max_pages: 1
+    timeout: 15
+    requires_campus_network: false
+    # 模式一：we-mp-rss / wewe-rss 订阅（可通过环境变量 WECHAT_RSS_URLS 覆盖）
+    feeds:
+      - name: "深大土木与交通工程学院校友会"
+        url: "http://127.0.0.1:8001/feed/szu_ce_alumni.rss"
+    # 模式二：免 Docker 原生直抓（当 .env 配置了 WECHAT_MP_TOKEN 与 WECHAT_MP_COOKIE 时自动启用）
+    mp_accounts:
+      - "深大土木与交通工程学院校友会"
+    auth_error_markers:
+      - "登录失效"
+      - "请重新登录"
+      - "扫码登录"
+      - "token expired"
+      - "invalid token"
+      - "unauthorized"
+      - "cookie expired"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) NoticeAggregator/1.0"
